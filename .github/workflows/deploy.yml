@@ -4,13 +4,13 @@ on:
   push:
     branches: [main]
     paths:
-      - "docs/**"
-      - "data/**"
-      - "scripts/**"
-      - "redirects/**"
-      - "package.json"
-      - "bun.lockb"
-      - ".github/workflows/deploy.yml"
+      - 'docs/**'
+      - 'data/**'
+      - 'scripts/**'
+      - 'redirects/**'
+      - 'package.json'
+      - 'bun.lockb'
+      - '.github/workflows/deploy.yml'
   workflow_dispatch:
 
 concurrency:
