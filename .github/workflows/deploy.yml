@@ -1,0 +1,58 @@
+name: Deploy Static Docs to VPS
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'docs/**'
+      - 'data/**'
+      - 'scripts/**'
+      - 'redirects/**'
+      - 'package.json'
+      - 'bun.lockb'
+      - '.github/workflows/deploy.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-docs
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Build static site
+        run: |
+          bun install --frozen-lockfile || bun install
+          bun run build
+
+      - name: rsync dist/ to VPS
+        uses: burnett01/rsync-deployments@7.0.1
+        with:
+          switches: -avzr --delete
+          path: dist/
+          remote_path: /srv/ag/clerk-docs/dist/
+          remote_host: ${{ secrets.VPS_HOST }}
+          remote_user: ${{ secrets.VPS_USER }}
+          remote_key: ${{ secrets.VPS_SSH_KEY }}
+          remote_port: ${{ secrets.VPS_PORT || 22 }}
+
+      - name: Smoke test
+        run: |
+          for i in 1 2 3; do
+            if curl -sfI "https://docs.${{ secrets.PROD_DOMAIN }}/quickstart" >/dev/null; then
+              echo "docs healthy"; exit 0
+            fi
+            echo "waiting ($i/3)…"; sleep 5
+          done
+          echo "docs failed health check"; exit 1
